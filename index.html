@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Shipping Info</title>
+  <style>
+    :root { --accent: #0366d6; --muted: #6b7280; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    body { margin:0; padding:0; background:#f7f8fb; color:#0f172a; }
+    header{ background:linear-gradient(90deg,#fff 0%, #f1f5f9 100%); padding:24px 16px; border-bottom:1px solid #e6eef8 }
+    .container{ max-width:900px; margin:28px auto; padding:0 16px; }
+    h1{ margin:0 0 8px; font-size:22px }
+    p.lead{ margin:0 0 20px; color:var(--muted) }
+    .card{ background:white; border-radius:10px; box-shadow:0 6px 18px rgba(7,17,27,0.06); padding:20px }
+    label{ display:block; font-weight:600; margin-bottom:8px }
+    input[type="text"]{ width:100%; padding:10px 12px; border:1px solid #e6eef8; border-radius:8px; font-size:15px }
+    button{ margin-top:12px; background:var(--accent); color:white; padding:10px 14px; border-radius:8px; border:0; cursor:pointer }
+    .status{ margin-top:18px; padding:12px; border-radius:8px; background:#f1f5f9 }
+    .muted{ color:var(--muted); font-size:14px }
+    footer{ text-align:center; color:var(--muted); margin:36px 0 16px }
+    .tracking-steps{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px }
+    .step{ padding:8px 12px; border-radius:999px; background:#eef3ff; color:#00366a; font-weight:600 }
+    @media (min-width:720px){ h1{ font-size:28px } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Shipping & Tracking</h1>
+      <p class="lead">Enter a tracking number to see the current shipping status (mock lookup).</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <form id="trackForm" onsubmit="return false;">
+        <label for="tracking">Tracking number</label>
+        <input id="tracking" name="tracking" type="text" placeholder="e.g. SHIP123456789" aria-label="Tracking number" required />
+        <button id="lookup">Lookup</button>
+      </form>
+
+      <div id="result" class="status" aria-live="polite" hidden>
+        <div id="summary"></div>
+        <div id="steps" class="tracking-steps" aria-hidden="true"></div>
+        <div id="details" class="muted" style="margin-top:10px"></div>
+      </div>
+
+      <p class="muted" style="margin-top:12px">This is a static demo page. Replace the client-side mock with a real API call to connect to live tracking data.</p>
+    </section>
+  </main>
+
+  <footer>
+    <small>Demo Shipping Page — index.html</small>
+  </footer>
+
+  <script>
+    // Simple client-side mock lookup for demo purposes.
+    const mockStatuses = [
+      { code: 'label-created', text: 'Label created' },
+      { code: 'in-transit', text: 'In transit' },
+      { code: 'out-for-delivery', text: 'Out for delivery' },
+      { code: 'delivered', text: 'Delivered' }
+    ];
+
+    const form = document.getElementById('trackForm');
+    const trackingInput = document.getElementById('tracking');
+    const result = document.getElementById('result');
+    const summary = document.getElementById('summary');
+    const steps = document.getElementById('steps');
+    const details = document.getElementById('details');
+    const lookupBtn = document.getElementById('lookup');
+
+    function mockLookup(tracking) {
+      // Create a deterministic pseudo-random index from the tracking string length and char codes
+      let seed = 0;
+      for (let i = 0; i < tracking.length; i++) seed = (seed * 31 + tracking.charCodeAt(i)) >>> 0;
+      const idx = seed % mockStatuses.length;
+      return { index: idx, status: mockStatuses[idx] };
+    }
+
+    function renderResult(tracking) {
+      const { index, status } = mockLookup(tracking);
+      result.hidden = false;
+      summary.innerHTML = `<strong>Tracking:</strong> ${escapeHtml(tracking)} — <em>${status.text}</em>`;
+      steps.innerHTML = '';
+      mockStatuses.forEach((s, i) => {
+        const el = document.createElement('div');
+        el.className = 'step';
+        if (i < index) el.style.background = '#dff3e6';
+        if (i === index) el.style.background = '#fff3db';
+        el.textContent = s.text;
+        steps.appendChild(el);
+      });
+      details.textContent = `Last updated: ${new Date().toLocaleString()}. Status code: ${status.code}`;
+      steps.setAttribute('aria-hidden', 'false');
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+    lookupBtn.addEventListener('click', () => {
+      const tracking = trackingInput.value.trim();
+      if (!tracking) return; 
+      renderResult(tracking);
+    });
+
+    trackingInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        lookupBtn.click();
+      }
+    });
+  </script>
+</body>
+</html>
